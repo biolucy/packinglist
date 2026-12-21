@@ -50,7 +50,12 @@
 - [ ] Power bank
 - [ ] EU plug adapter
 - [ ] Headphones
+- [ ] ADHD med letter
 - [ ] Card with no foreign transaction fees (Hungary uses forints)
+
+## Misc
+- [ ] Butterscotch
+- [ ] Knitting (current project plus Drops Silky stuff, print out pattern)
 
 ## Nice extras
 - [ ] Compact umbrella or packable rain jacket
