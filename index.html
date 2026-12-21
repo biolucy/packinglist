@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Budapest Packing Checklist</title>
+  <title>Packing Checklist</title>
   <style>
     :root { --bg:#f6f7f9; --card:#fff; --text:#1f2933; --muted:#616e7c; --accent:#2f6fdb; --line:#e4e7eb; }
     @media (prefers-color-scheme: dark) {
@@ -13,7 +13,7 @@
     body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
     main { max-width:640px; margin:0 auto; padding:24px 16px 64px; }
     h1 { margin:0 0 4px; font-size:1.6rem; }
-    .meta { color:var(--muted); margin:0 0 16px; }
+    .meta { color:var(--muted); margin:0 0 12px; }
     .progress { position:sticky; top:0; background:var(--bg); padding:10px 0; z-index:1; }
     .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
     .bar > div { height:100%; width:0; background:var(--accent); transition:width .2s; }
@@ -21,96 +21,87 @@
     button { background:none; border:none; color:var(--accent); cursor:pointer; font:inherit; font-size:.85rem; padding:0; }
     section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:16px 0; }
     h2 { font-size:1.05rem; margin:0 0 8px; }
-    ul { list-style:none; margin:0; padding:0; }
+    ul { margin:0; padding:0; list-style:none; }
+    ul.plain { list-style:disc; padding-left:20px; }
+    ul.plain li { padding:3px 0; }
     li label { display:flex; gap:10px; align-items:flex-start; padding:6px 0; cursor:pointer; }
     input[type=checkbox] { width:20px; height:20px; margin-top:2px; accent-color:var(--accent); flex-shrink:0; }
     input:checked + span { color:var(--muted); text-decoration:line-through; }
-    .tips ul { list-style:disc; padding-left:20px; }
-    .tips li { padding:3px 0; }
+    .error { color:#c0392b; }
     @media print { .progress button, .bar { display:none; } body { background:#fff; color:#000; } section { border-color:#ccc; } }
   </style>
 </head>
 <body>
 <main>
-  <h1>Budapest Packing Checklist</h1>
-  <p class="meta"><strong>Dates:</strong> 23-27 December &middot; <strong>Weather:</strong> cloudy, 3-8&deg;C, mostly dry &middot; <strong>Luggage:</strong> Jet2 hand luggage only</p>
-
+  <h1 id="title">Loading...</h1>
+  <div id="meta"></div>
   <div class="progress">
     <div class="bar"><div id="fill"></div></div>
-    <div class="count"><span id="count">0 of 0 packed</span><button id="reset" type="button">Reset all</button></div>
+    <div class="count"><span id="count"></span><button id="reset" type="button">Reset all</button></div>
   </div>
-
   <div id="lists"></div>
-
-  <section class="tips">
-    <h2>Packing tips</h2>
-    <ul>
-      <li>Roll clothes or use packing cubes.</li>
-      <li>Pick a matching colour palette so everything mixes.</li>
-      <li>Pack heavy items (boots, jumpers) at the bottom, near the wheels.</li>
-    </ul>
-  </section>
 </main>
 
 <script>
-  const data = [
-    ["Bag limits (Jet2)", [
-      "Main bag: max 10kg, 56 x 45 x 25cm (including wheels and handles)",
-      "Under-seat bag: max 40 x 30 x 20cm",
-      "Liquids, gels and aerosols: 100ml or less, in a clear bag",
-      "Power banks and spare batteries in hand luggage (under-seat bag)",
-      "Bag weighed before leaving home"]],
-    ["Wear on the plane", [
-      "Warmest coat", "Bulkiest jumper", "Boots or sturdy trainers", "Your most-worn trousers or jeans"]],
-    ["Clothes", [
-      "4-5 tops (thin layers or thermals)", "2 jumpers or fleeces", "2 pairs of trousers or jeans",
-      "1 smarter outfit (for a nice dinner)", "5 sets of underwear", "5 pairs of warm socks, plus 1 spare pair",
-      "Pyjamas", "Hat", "Scarf", "Gloves", "Swimwear (for the thermal baths)"]],
-    ["Footwear", [
-      "Second pair of shoes (comfy walking or dressier)", "Flip-flops or slides (for the baths)"]],
-    ["Toiletries (100ml or less)", [
-      "Toothbrush and toothpaste", "Deodorant (non-aerosol)", "Shampoo and conditioner (or use the hotel's)",
-      "Moisturiser", "Lip balm", "Medications and essentials", "Clear liquids bag"]],
-    ["Tech and documents", [
-      "Passport (check entry requirements)", "Boarding passes", "Hotel confirmation", "Travel insurance details",
-      "Phone and charger", "Power bank", "EU plug adapter", "Headphones",
-      "Card with no foreign transaction fees (Hungary uses forints)"]],
-    ["Nice extras", [
-      "Compact umbrella or packable rain jacket", "Small day bag or cross-body bag", "Empty reusable water bottle",
-      "Knitting", "Bear", "1-2kg of spare weight for souvenirs"]],
-    ["Before you go", [
-      "Buy essentials and snacks on the 23rd (many shops close from the afternoon of the 24th through the 26th)",
-      "Book Christmas dinner ahead, as some restaurants close",
-      "Check in online and download boarding passes"]]
-  ];
+  // The checklist lives in checklist.md. Edit that file; this page just displays it.
+  const MD_FILE = "checklist.md";
+  const KEY = "packing-checklist-v1";
 
-  const KEY = "budapest-checklist-v1";
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
+
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 
-  const root = document.getElementById("lists");
-  data.forEach(([title, items], s) => {
-    const sec = document.createElement("section");
-    const h = document.createElement("h2");
-    h.textContent = title;
-    const ul = document.createElement("ul");
-    items.forEach((text, i) => {
-      const id = s + "-" + i;
-      const li = document.createElement("li");
-      const label = document.createElement("label");
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.dataset.id = id;
-      cb.checked = !!saved[id];
-      const span = document.createElement("span");
-      span.textContent = text;
-      label.append(cb, span);
-      li.append(label);
-      ul.append(li);
-    });
-    sec.append(h, ul);
-    root.append(sec);
-  });
+  function render(md) {
+    const root = document.getElementById("lists");
+    const meta = document.getElementById("meta");
+    let section = null, list = null, listType = null;
+
+    for (const raw of md.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+
+      let m;
+      if ((m = line.match(/^# (.+)/))) {
+        document.getElementById("title").textContent = m[1];
+        document.title = m[1];
+      } else if ((m = line.match(/^## (.+)/))) {
+        section = document.createElement("section");
+        const h = document.createElement("h2");
+        h.textContent = m[1];
+        section.append(h);
+        root.append(section);
+        list = null; listType = null;
+      } else if ((m = line.match(/^[-*] \[( |x|X)\] (.+)/))) {
+        if (!section) continue;
+        if (listType !== "check") { list = document.createElement("ul"); section.append(list); listType = "check"; }
+        const li = document.createElement("li");
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.dataset.id = section.firstChild.textContent + "|" + m[2];
+        cb.checked = cb.dataset.id in saved ? true : false;
+        const span = document.createElement("span");
+        span.innerHTML = inline(m[2]);
+        label.append(cb, span);
+        li.append(label);
+        list.append(li);
+      } else if ((m = line.match(/^[-*] (.+)/))) {
+        if (!section) continue;
+        if (listType !== "plain") { list = document.createElement("ul"); list.className = "plain"; section.append(list); listType = "plain"; }
+        const li = document.createElement("li");
+        li.innerHTML = inline(m[1]);
+        list.append(li);
+      } else if (!section) {
+        const p = document.createElement("p");
+        p.className = "meta";
+        p.innerHTML = inline(line);
+        meta.append(p);
+      }
+    }
+    update();
+  }
 
   const boxes = () => [...document.querySelectorAll("input[type=checkbox]")];
 
@@ -124,11 +115,19 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
 
-  root.addEventListener("change", update);
+  document.getElementById("lists").addEventListener("change", update);
   document.getElementById("reset").addEventListener("click", () => {
     if (confirm("Untick everything?")) { boxes().forEach(b => b.checked = false); update(); }
   });
-  update();
+
+  fetch(MD_FILE, { cache: "no-cache" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(render)
+    .catch(() => {
+      document.getElementById("title").textContent = "Could not load " + MD_FILE;
+      document.getElementById("meta").innerHTML =
+        '<p class="error">If you opened this file directly from your computer, browsers block loading the markdown. View it via GitHub Pages, or run <code>python3 -m http.server</code> in this folder and open http://localhost:8000.</p>';
+    });
 </script>
 </body>
 </html>
